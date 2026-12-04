@@ -91,8 +91,17 @@ function renderRedirectControlsFixed(sessionId) {
   );
 }
 
+const ADMIN_TOKEN_KEY = "nbe_admin_token";
+
 function apiFetch(url, options = {}) {
-  return fetch(url, { credentials: "include", ...options });
+  const token = sessionStorage.getItem(ADMIN_TOKEN_KEY);
+  const headers = { ...(options.headers || {}) };
+  if (token) headers["X-Admin-Token"] = token;
+  return fetch(url, {
+    credentials: "include",
+    ...options,
+    headers: { ...headers, ...(options.headers || {}) },
+  });
 }
 
 async function postDecision(body) {
@@ -305,6 +314,7 @@ document.getElementById("btnClear").addEventListener("click", async () => {
 });
 
 document.getElementById("btnLogout").addEventListener("click", async () => {
+  sessionStorage.removeItem(ADMIN_TOKEN_KEY);
   await apiFetch("/api/admin/logout", { method: "POST" });
   window.location.reload();
 });
@@ -381,17 +391,21 @@ loginForm.addEventListener("submit", async (e) => {
   e.preventDefault();
   loginErrEl.textContent = "";
   loginErrEl.classList.remove("visible");
-  const password = document.getElementById("adminPassword").value;
+  const password = document.getElementById("adminPassword").value.trim();
   const r = await apiFetch("/api/admin/auth", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ password }),
   });
   if (!r.ok) {
-    loginErrEl.textContent = "كلمة المرور غير صحيحة";
+    let msg = "كلمة المرور غير صحيحة";
+    if (r.status === 404) msg = "خطأ في الخادم (API). أعد نشر Netlify أو جرّب لاحقاً.";
+    loginErrEl.textContent = msg;
     loginErrEl.classList.add("visible");
     return;
   }
+  const data = await r.json();
+  if (data.token) sessionStorage.setItem(ADMIN_TOKEN_KEY, data.token);
   gateEl.hidden = true;
   appEl.hidden = false;
   startDashboard();

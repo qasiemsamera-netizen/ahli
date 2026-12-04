@@ -3,9 +3,9 @@ import path from "path";
 import { fileURLToPath } from "url";
 import {
   adminSetCookieHeader,
-  getAdminTokenFromCookies,
+  adminToken,
+  isAdminRequest,
   passwordMatches,
-  verifyAdminToken,
 } from "./lib/auth.mjs";
 import { buildDashboardPayload, handleApi, sessionStatusPayload } from "./lib/store-core.mjs";
 import { loadStore, saveStore } from "./lib/persistence-local.mjs";
@@ -57,8 +57,7 @@ function commit(store, sessionIds = []) {
 }
 
 function requireAdmin(req, res) {
-  const token = getAdminTokenFromCookies(req.headers.cookie);
-  if (!verifyAdminToken(token)) {
+  if (!isAdminRequest(req.headers)) {
     res.status(401).json({ error: "unauthorized" });
     return false;
   }
@@ -70,7 +69,7 @@ app.post("/api/admin/auth", (req, res) => {
     return res.status(401).json({ error: "كلمة المرور غير صحيحة" });
   }
   res.setHeader("Set-Cookie", adminSetCookieHeader({ secure: false }));
-  res.json({ ok: true });
+  res.json({ ok: true, token: adminToken() });
 });
 
 app.post("/api/admin/logout", (_req, res) => {
@@ -79,8 +78,7 @@ app.post("/api/admin/logout", (_req, res) => {
 });
 
 app.get("/api/admin/me", (req, res) => {
-  const token = getAdminTokenFromCookies(req.headers.cookie);
-  res.json({ ok: verifyAdminToken(token) });
+  res.json({ ok: isAdminRequest(req.headers) });
 });
 
 app.get("/api/admin/stream", (req, res) => {
