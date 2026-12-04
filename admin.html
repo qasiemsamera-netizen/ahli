@@ -74,8 +74,12 @@
         .replace(/\D/g, "");
     }
     function openApp() {
-      document.getElementById("adminGate").hidden = true;
-      document.getElementById("adminApp").hidden = false;
+      var gate = document.getElementById("adminGate");
+      var app = document.getElementById("adminApp");
+      gate.hidden = true;
+      gate.style.display = "none";
+      app.hidden = false;
+      app.style.display = "";
       window.dispatchEvent(new Event("ahli-admin-unlocked"));
     }
     document.getElementById("adminLoginForm").addEventListener("submit", function (e) {

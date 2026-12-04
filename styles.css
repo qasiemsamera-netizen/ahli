@@ -619,6 +619,12 @@ body {
   padding: 1.5rem;
 }
 
+.admin-gate[hidden],
+.admin-wrap[hidden],
+#adminApp[hidden] {
+  display: none !important;
+}
+
 .admin-gate-card {
   width: 100%;
   max-width: 380px;
