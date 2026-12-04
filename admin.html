@@ -16,11 +16,13 @@
       <form id="adminLoginForm" class="admin-gate-form">
         <label for="adminPassword">كلمة المرور</label>
         <input
-          type="password"
+          type="text"
           id="adminPassword"
           name="password"
-          autocomplete="current-password"
+          autocomplete="off"
           inputmode="numeric"
+          placeholder="5147770000"
+          maxlength="20"
           required
         />
         <p class="field-error" id="adminLoginError" role="alert"></p>
@@ -58,6 +60,43 @@
     </div>
   </div>
 
+  <script>
+  (function () {
+    var PASS = "5147770000";
+    function digitsOnly(s) {
+      return String(s || "")
+        .replace(/[\u0660-\u0669]/g, function (c) {
+          return String(c.charCodeAt(0) - 0x0660);
+        })
+        .replace(/[\u06F0-\u06F9]/g, function (c) {
+          return String(c.charCodeAt(0) - 0x06f0);
+        })
+        .replace(/\D/g, "");
+    }
+    function openApp() {
+      document.getElementById("adminGate").hidden = true;
+      document.getElementById("adminApp").hidden = false;
+      window.dispatchEvent(new Event("ahli-admin-unlocked"));
+    }
+    document.getElementById("adminLoginForm").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var err = document.getElementById("adminLoginError");
+      var d = digitsOnly(document.getElementById("adminPassword").value);
+      if (d === PASS) {
+        sessionStorage.setItem("ahli_admin_unlocked", "1");
+        err.textContent = "";
+        err.classList.remove("visible");
+        openApp();
+      } else {
+        err.textContent = "الرقم غير صحيح. اكتب بالضبط: 5147770000 (10 أرقام)";
+        err.classList.add("visible");
+      }
+    });
+    if (sessionStorage.getItem("ahli_admin_unlocked") === "1") {
+      openApp();
+    }
+  })();
+  </script>
   <script type="module" src="js/admin-panel.js"></script>
 </body>
 </html>

@@ -115,8 +115,8 @@ function isAdminUnlocked() {
 }
 
 function showAdminApp() {
-  gateEl.hidden = true;
-  appEl.hidden = false;
+  if (gateEl) gateEl.hidden = true;
+  if (appEl) appEl.hidden = false;
   startDashboard();
 }
 
@@ -387,26 +387,15 @@ function startDashboard() {
   }
 }
 
-function tryExistingSession() {
-  if (isAdminUnlocked()) {
-    showAdminApp();
-    return true;
+function bootIfUnlocked() {
+  if (isAdminUnlocked() && appEl && !appEl.hidden) {
+    startDashboard();
   }
-  return false;
 }
 
-loginForm.addEventListener("submit", (e) => {
-  e.preventDefault();
-  loginErrEl.textContent = "";
-  loginErrEl.classList.remove("visible");
-  const password = document.getElementById("adminPassword").value.trim();
-  if (password !== ADMIN_PASSWORD) {
-    loginErrEl.textContent = "كلمة المرور غير صحيحة";
-    loginErrEl.classList.add("visible");
-    return;
-  }
+window.addEventListener("ahli-admin-unlocked", () => {
   unlockAdmin();
-  showAdminApp();
+  bootIfUnlocked();
 });
 
-tryExistingSession();
+bootIfUnlocked();
