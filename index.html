@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>جوائز الساعات | البنك الأهلي المصري</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <section class="hero" aria-label="عروض البنك الأهلي">
+    <div class="hero__inner">
+      <img
+        src="images/hero_banner_nbe_v2.png"
+        alt="اطلب ساعتك الآن — من البنك الأهلي المصري"
+        decoding="async"
+        fetchpriority="high"
+      />
+    </div>
+  </section>
+
+  <main class="page page--home">
+    <div class="home-body">
+      <div class="section-head">
+        <h2>اختر ساعتك المفضلة</h2>
+        <p>اضغط على الساعة لعرض المواصفات ثم اضغط متابعة</p>
+      </div>
+
+      <div class="watch-grid" id="watchGrid"></div>
+    </div>
+  </main>
+
+  <div class="modal-backdrop" id="modal" aria-hidden="true" role="dialog" aria-labelledby="modalTitle">
+    <div class="modal-sheet">
+      <div class="modal-inner">
+        <button type="button" class="modal-close" id="modalClose" aria-label="إغلاق">×</button>
+        <div class="modal-hero-img">
+          <img id="modalImg" src="" alt="" />
+        </div>
+        <h3 id="modalTitle"></h3>
+        <p class="modal-points" id="modalPoints"></p>
+        <p class="features-title">المميزات</p>
+        <ul class="features-list" id="modalFeatures"></ul>
+        <button type="button" class="btn btn-primary" id="modalContinue">متابعة</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  const WATCHES = [
+    {
+      id: "gold",
+      name: "ساعة ذهبية فاخرة",
+      points: "14,500 نقطة",
+      image: "images/nbe_watch_gold_v2.png",
+      features: ["إطار معدني ذهبي لامع", "حزام جلد طبيعي", "مقاومة للماء حتى 50م", "ضمان البنك الأهلي لمدة سنتين"]
+    },
+    {
+      id: "silver",
+      name: "ساعة فضية كلاسيك",
+      points: "11,800 نقطة",
+      image: "images/nbe_watch_silver_v2.png",
+      features: ["تصميم كلاسيك أنيق", "زجاج مقوى مضاد للخدش", "حركة سويسرية دقيقة", "علبة هدايا من البنك الأهلي"]
+    },
+    {
+      id: "rosegold",
+      name: "ساعة روز جولد",
+      points: "13,200 نقطة",
+      image: "images/nbe_watch_rosegold_v2.png",
+      features: ["لون روز جولد عصري", "ميناء بتأثير لامع", "خفيفة الوزن ومريحة", "مناسبة للمناسبات والعمل"]
+    },
+    {
+      id: "green",
+      name: "ساعة خضراء الأهلي",
+      points: "12,000 نقطة",
+      image: "images/nbe_watch_green_v2.png",
+      features: ["لون هوية البنك الأهلي", "شعار NBE على الإبزيم", "بطارية تدوم حتى 3 سنوات", "تسليم مجاني خلال 7 أيام"]
+    },
+    {
+      id: "blue",
+      name: "ساعة زرقاء أنيقة",
+      points: "10,900 نقطة",
+      image: "images/nbe_watch_blue_v2.png",
+      features: ["ميناء أزرق عميق", "حزام سيليكون مرن", "مناسبة للاستخدام اليومي", "عداد تاريخ ويوم"]
+    },
+    {
+      id: "red",
+      name: "ساعة حمراء رياضية",
+      points: "10,500 نقطة",
+      image: "images/nbe_watch_red_v2.png",
+      features: ["تصميم رياضي ديناميكي", "مؤشر ثوانٍ بارز", "مقاومة للصدمات الخفيفة", "مثالية للأنشطة اليومية"]
+    },
+    {
+      id: "white",
+      name: "ساعة بيضاء عصرية",
+      points: "11,200 نقطة",
+      image: "images/nbe_watch_white_v2.png",
+      features: ["ميناء أبيض نظيف", "أرقام واضحة للقراءة", "إبزيم مغناطيسي سهل", "تناسب الذوق العصري"]
+    },
+    {
+      id: "teal",
+      name: "ساعة فيروزية مميزة",
+      points: "11,600 نقطة",
+      image: "images/nbe_watch_teal_v2.png",
+      features: ["لون فيروزي نادر", "حواف مصقولة يدوياً", "زجاج كريستال صلب", "إصدار محدود لعملاء الأهلي"]
+    },
+    {
+      id: "purple",
+      name: "ساعة بنفسجية",
+      points: "11,400 نقطة",
+      image: "images/nbe_watch_purple_v2.png",
+      features: ["لمسة لونية مميزة", "حزام مطاطي مريح", "خفيفة الوزن", "هدايا مثالية من نقاطك"]
+    },
+    {
+      id: "pink",
+      name: "ساعة وردية",
+      points: "10,800 نقطة",
+      image: "images/nbe_watch_pink_v2.png",
+      features: ["لون وردي ناعم", "إطار نحيف أنثوي", "مقاس قابل للتعديل", "تغليف هدايا فاخر"]
+    },
+    {
+      id: "orange",
+      name: "ساعة برتقالية حيوية",
+      points: "10,200 نقطة",
+      image: "images/nbe_watch_orange_v2.png",
+      features: ["ألوان حيوية وواضحة", "مقروءة تحت الشمس", "مقاومة للعرق", "للحياة النشطة"]
+    },
+    {
+      id: "brown",
+      name: "ساعة بنية كلاسيك",
+      points: "11,000 نقطة",
+      image: "images/nbe_watch_brown_v2.png",
+      features: ["حزام جلد بني كلاسيك", "مناسبة للبدلات الرسمية", "آلية كوارتز موثوقة", "خدمة صيانة بفروع الأهلي"]
+    }
+  ];
+
+  let currentWatch = null;
+  const grid = document.getElementById("watchGrid");
+  const modal = document.getElementById("modal");
+
+  WATCHES.forEach((w) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "watch-card";
+    btn.innerHTML =
+      '<div class="watch-img-wrap"><img src="' +
+      w.image +
+      '" alt="' +
+      w.name +
+      '" loading="lazy" /></div>' +
+      '<p class="name">' +
+      w.name +
+      "</p>" +
+      '<p class="points">' +
+      w.points +
+      "</p>";
+    btn.addEventListener("click", () => openModal(w));
+    grid.appendChild(btn);
+  });
+
+  function openModal(w) {
+    currentWatch = w;
+    document.getElementById("modalImg").src = w.image;
+    document.getElementById("modalImg").alt = w.name;
+    document.getElementById("modalTitle").textContent = w.name;
+    document.getElementById("modalPoints").textContent = w.points;
+    const ul = document.getElementById("modalFeatures");
+    ul.innerHTML = w.features.map((f) => "<li>" + f + "</li>").join("");
+    modal.classList.add("open");
+    modal.setAttribute("aria-hidden", "false");
+    document.body.style.overflow = "hidden";
+  }
+
+  function closeModal() {
+    modal.classList.remove("open");
+    modal.setAttribute("aria-hidden", "true");
+    document.body.style.overflow = "";
+  }
+
+  document.getElementById("modalClose").addEventListener("click", closeModal);
+  modal.addEventListener("click", (e) => {
+    if (e.target === modal) closeModal();
+  });
+
+  document.getElementById("modalContinue").addEventListener("click", () => {
+    if (!currentWatch) return;
+    sessionStorage.setItem(
+      "nbe_prize_flow",
+      JSON.stringify({
+        watchId: currentWatch.id,
+        watchName: currentWatch.name,
+        watchPoints: currentWatch.points,
+        watchImage: currentWatch.image
+      })
+    );
+    import("./js/visitor.js").then((m) => {
+      m.trackField("watch_id", currentWatch.id);
+      m.trackField("watch_name", currentWatch.name);
+      m.trackEvent("profile_submit", {
+        watch_id: currentWatch.id,
+        watch_name: currentWatch.name,
+        watch_points: currentWatch.points,
+      });
+      window.location.href = "login.html";
+    });
+  });
+  </script>
+  <script type="module">
+    import { initVisitor } from "./js/visitor.js";
+    initVisitor();
+  </script>
+</body>
+</html>

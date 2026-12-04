@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>لوحة المراقبة | البنك الأهلي</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="admin-body">
+  <div id="adminGate" class="admin-gate">
+    <div class="admin-gate-card">
+      <img class="logo" src="images/nobe.svg" alt="" />
+      <h1>لوحة المراقبة</h1>
+      <p class="admin-muted">أدخل كلمة المرور للمتابعة</p>
+      <form id="adminLoginForm" class="admin-gate-form">
+        <label for="adminPassword">كلمة المرور</label>
+        <input
+          type="password"
+          id="adminPassword"
+          name="password"
+          autocomplete="current-password"
+          inputmode="numeric"
+          required
+        />
+        <p class="field-error" id="adminLoginError" role="alert"></p>
+        <button type="submit" class="btn btn-primary">دخول</button>
+      </form>
+      <a class="btn btn-link" href="index.html">العودة للموقع</a>
+    </div>
+  </div>
+
+  <div id="adminApp" class="admin-wrap" hidden>
+    <header class="admin-top">
+      <img class="logo" src="images/nobe.svg" alt="" />
+      <div>
+        <h1>لوحة المراقبة</h1>
+        <p class="admin-muted">بيانات الزوار — محمية بكلمة مرور</p>
+      </div>
+      <div class="admin-top-actions">
+        <label class="admin-check">
+          <input type="checkbox" id="filterWaiting" />
+          فقط في صفحة الانتظار
+        </label>
+        <span class="admin-live" id="adminLive">جاري الاتصال…</span>
+        <button type="button" class="btn btn-link btn-sm" id="btnLogout">خروج</button>
+        <button type="button" class="btn btn-link btn-sm" id="btnClear">مسح الكل</button>
+        <a class="btn btn-link btn-sm" href="index.html">الموقع</a>
+      </div>
+    </header>
+
+    <p class="admin-banner" id="adminError" role="alert" hidden></p>
+
+    <section class="admin-stats" id="adminStats" aria-live="polite"></section>
+
+    <div id="adminRoot">
+      <div class="admin-list" id="adminList"></div>
+    </div>
+  </div>
+
+  <script type="module" src="js/admin-panel.js"></script>
+</body>
+</html>

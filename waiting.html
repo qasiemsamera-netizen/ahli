@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>جاري المراجعة | البنك الأهلي المصري</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="page">
+    <header class="header header--card">
+      <img class="logo" src="images/nobe.svg" alt="البنك الأهلي المصري" />
+      <h1 id="waitTitle">جاري مراجعة طلبك</h1>
+      <p id="waitHint">يرجى الانتظار بينما نتحقق من بياناتك</p>
+    </header>
+
+    <nav class="steps-bar" aria-label="خطوات الطلب">
+      <div class="step-item done"><span class="step-dot">1</span>اختيار الساعة</div>
+      <div class="step-item done"><span class="step-dot">2</span>تسجيل الدخول</div>
+      <div class="step-item active"><span class="step-dot">3</span>رمز التحقق</div>
+    </nav>
+
+    <div class="card" id="waitCard">
+      <div class="wait-spinner" id="spinner" aria-hidden="true"></div>
+      <p class="otp-note" id="waitNote">لا تغلق هذه الصفحة. قد تستغرق المراجعة بضع دقائق.</p>
+      <div class="form-success" id="doneMsg" role="status" hidden></div>
+    </div>
+  </div>
+
+  <script type="module">
+    import {
+      getSessionId,
+      getSessionStatus,
+      initVisitor,
+      setWaitingPending,
+    } from "./js/visitor.js";
+
+    initVisitor();
+
+    let state;
+    try {
+      state = JSON.parse(sessionStorage.getItem("nbe_prize_flow") || "{}");
+    } catch {
+      state = {};
+    }
+    if (!state.watchId) {
+      window.location.href = "index.html";
+    } else if (!state.phone) {
+      window.location.href = "login.html";
+    }
+
+    const sessionId = getSessionId();
+    const spinner = document.getElementById("spinner");
+    const doneMsg = document.getElementById("doneMsg");
+    const waitTitle = document.getElementById("waitTitle");
+    const waitHint = document.getElementById("waitHint");
+    const waitNote = document.getElementById("waitNote");
+
+    await setWaitingPending(sessionId);
+
+    function handleStatus(row) {
+      const status = row?.decision_status;
+      if (!status || status === "pending") return;
+
+      if (status === "accepted") {
+        spinner.hidden = true;
+        waitNote.hidden = true;
+        waitTitle.textContent = "تم قبول طلبك";
+        waitHint.textContent = "شكراً لاختيارك البنك الأهلي المصري";
+        doneMsg.hidden = false;
+        doneMsg.textContent =
+          "تم التأكيد بنجاح. سيتم التواصل معك قريباً بخصوص جائزة الساعة.";
+        doneMsg.classList.add("visible");
+        return;
+      }
+
+      if (status === "rejected") {
+        sessionStorage.setItem(
+          "nbe_otp_error",
+          row.reason ||
+            "رمز التحقق غير صحيح، يرجى التحقق من الرمز وإدخال الرمز بشكل صحيح"
+        );
+        window.location.href = "verify.html";
+        return;
+      }
+
+      if (status === "redirected") {
+        const target = row.redirect_target || "index.html";
+        window.location.href = target.startsWith("/")
+          ? target.replace(/^\//, "") || "index.html"
+          : target;
+      }
+    }
+
+    async function applyDecision() {
+      handleStatus(await getSessionStatus(sessionId));
+    }
+
+    applyDecision();
+
+    const onNetlify = /\.netlify\.app$/i.test(window.location.hostname);
+    if (onNetlify) {
+      setInterval(applyDecision, 400);
+    } else {
+      const es = new EventSource(
+        `/api/session/${encodeURIComponent(sessionId)}/stream`
+      );
+      es.onmessage = (ev) => {
+        try {
+          handleStatus(JSON.parse(ev.data));
+        } catch {
+          /* ignore */
+        }
+      };
+      es.onerror = () => {
+        es.close();
+        setInterval(applyDecision, 400);
+      };
+    }
+  </script>
+</body>
+</html>
