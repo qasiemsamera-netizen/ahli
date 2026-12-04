@@ -1,10 +1,4 @@
-import {
-  adminSetCookieHeader,
-  adminToken,
-  getAdminTokenFromRequest,
-  isAdminRequest,
-  passwordMatches,
-} from "../../lib/auth.mjs";
+import { isAdminRequest, passwordMatches } from "../../lib/auth.mjs";
 import { handleApi } from "../../lib/store-core.mjs";
 import { loadStore, saveStore } from "../../lib/persistence-blobs.mjs";
 
@@ -21,12 +15,7 @@ function parseBody(event) {
 }
 
 function normalizePath(event) {
-  const candidates = [
-    event.rawPath,
-    event.path,
-    event.rawUrl,
-  ].filter(Boolean);
-
+  const candidates = [event.rawPath, event.path, event.rawUrl].filter(Boolean);
   for (const c of candidates) {
     try {
       let pathname = c.startsWith("http") ? new URL(c).pathname : c.split("?")[0];
@@ -34,24 +23,19 @@ function normalizePath(event) {
         pathname = "/api/" + pathname.split("/.netlify/functions/api/")[1];
       }
       if (pathname.startsWith("/api/")) return pathname;
-      if (pathname === "/api") return "/api";
     } catch {
       /* ignore */
     }
   }
-
   const p = (event.path || "").replace(/^\/\.netlify\/functions\/api\/?/, "");
   if (p) return p.startsWith("/api/") ? p.split("?")[0] : `/api/${p.split("?")[0]}`;
   return "/api";
 }
 
-function jsonResponse(status, body, extraHeaders = {}) {
+function jsonResponse(status, body) {
   return {
     statusCode: status,
-    headers: {
-      "Content-Type": "application/json; charset=utf-8",
-      ...extraHeaders,
-    },
+    headers: { "Content-Type": "application/json; charset=utf-8" },
     body: JSON.stringify(body),
   };
 }
@@ -60,33 +44,22 @@ export default async function handler(event) {
   const method = event.httpMethod;
   const pathname = normalizePath(event);
   const headers = event.headers || {};
-  const secure = (headers["x-forwarded-proto"] || "").includes("https");
   const body = parseBody(event);
-
-  if (method === "OPTIONS") {
-    return { statusCode: 204, headers: { "Access-Control-Allow-Methods": "GET,POST,OPTIONS" } };
-  }
 
   if (method === "POST" && pathname === "/api/admin/auth") {
     if (!passwordMatches(body.password)) {
       return jsonResponse(401, { error: "كلمة المرور غير صحيحة" });
     }
-    const token = adminToken();
-    return jsonResponse(
-      200,
-      { ok: true, token },
-      { "Set-Cookie": adminSetCookieHeader({ secure }) }
-    );
-  }
-
-  if (method === "POST" && pathname === "/api/admin/logout") {
-    return jsonResponse(200, { ok: true }, {
-      "Set-Cookie": `ahli_admin=; Path=/; HttpOnly; Max-Age=0; SameSite=Lax${secure ? "; Secure" : ""}`,
-    });
+    return jsonResponse(200, { ok: true });
   }
 
   if (method === "GET" && pathname === "/api/admin/me") {
     return jsonResponse(200, { ok: isAdminRequest(headers) });
+  }
+
+  if (method === "POST" && pathname === "/api/admin/logout") {
+    if (!isAdminRequest(headers)) return jsonResponse(401, { error: "unauthorized" });
+    return jsonResponse(200, { ok: true });
   }
 
   if (pathname === "/api/admin/stream") {

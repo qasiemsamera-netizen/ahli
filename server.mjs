@@ -1,12 +1,7 @@
 import express from "express";
 import path from "path";
 import { fileURLToPath } from "url";
-import {
-  adminSetCookieHeader,
-  adminToken,
-  isAdminRequest,
-  passwordMatches,
-} from "./lib/auth.mjs";
+import { isAdminRequest, passwordMatches } from "./lib/auth.mjs";
 import { buildDashboardPayload, handleApi, sessionStatusPayload } from "./lib/store-core.mjs";
 import { loadStore, saveStore } from "./lib/persistence-local.mjs";
 
@@ -68,12 +63,10 @@ app.post("/api/admin/auth", (req, res) => {
   if (!passwordMatches(req.body?.password)) {
     return res.status(401).json({ error: "كلمة المرور غير صحيحة" });
   }
-  res.setHeader("Set-Cookie", adminSetCookieHeader({ secure: false }));
-  res.json({ ok: true, token: adminToken() });
+  res.json({ ok: true });
 });
 
 app.post("/api/admin/logout", (_req, res) => {
-  res.setHeader("Set-Cookie", "ahli_admin=; Path=/; HttpOnly; Max-Age=0; SameSite=Lax");
   res.json({ ok: true });
 });
 

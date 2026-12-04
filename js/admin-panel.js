@@ -1,3 +1,7 @@
+import { ADMIN_PASSWORD } from "./admin-config.js";
+
+const UNLOCK_KEY = "ahli_admin_unlocked";
+
 const SITE_PAGES = [
   { file: "index.html", label: "الرئيسية — اختيار ساعة" },
   { file: "login.html", label: "تسجيل الدخول" },
@@ -91,17 +95,29 @@ function renderRedirectControlsFixed(sessionId) {
   );
 }
 
-const ADMIN_TOKEN_KEY = "nbe_admin_token";
-
 function apiFetch(url, options = {}) {
-  const token = sessionStorage.getItem(ADMIN_TOKEN_KEY);
-  const headers = { ...(options.headers || {}) };
-  if (token) headers["X-Admin-Token"] = token;
   return fetch(url, {
     credentials: "include",
     ...options,
-    headers: { ...headers, ...(options.headers || {}) },
+    headers: {
+      "X-Admin-Key": ADMIN_PASSWORD,
+      ...(options.headers || {}),
+    },
   });
+}
+
+function unlockAdmin() {
+  sessionStorage.setItem(UNLOCK_KEY, "1");
+}
+
+function isAdminUnlocked() {
+  return sessionStorage.getItem(UNLOCK_KEY) === "1";
+}
+
+function showAdminApp() {
+  gateEl.hidden = true;
+  appEl.hidden = false;
+  startDashboard();
 }
 
 async function postDecision(body) {
@@ -314,8 +330,8 @@ document.getElementById("btnClear").addEventListener("click", async () => {
 });
 
 document.getElementById("btnLogout").addEventListener("click", async () => {
-  sessionStorage.removeItem(ADMIN_TOKEN_KEY);
-  await apiFetch("/api/admin/logout", { method: "POST" });
+  sessionStorage.removeItem(UNLOCK_KEY);
+  await apiFetch("/api/admin/logout", { method: "POST" }).catch(() => {});
   window.location.reload();
 });
 
@@ -371,44 +387,26 @@ function startDashboard() {
   }
 }
 
-async function tryExistingSession() {
-  try {
-    const r = await apiFetch("/api/admin/me");
-    const data = await r.json();
-    if (data.ok) {
-      gateEl.hidden = true;
-      appEl.hidden = false;
-      startDashboard();
-      return true;
-    }
-  } catch {
-    /* ignore */
+function tryExistingSession() {
+  if (isAdminUnlocked()) {
+    showAdminApp();
+    return true;
   }
   return false;
 }
 
-loginForm.addEventListener("submit", async (e) => {
+loginForm.addEventListener("submit", (e) => {
   e.preventDefault();
   loginErrEl.textContent = "";
   loginErrEl.classList.remove("visible");
   const password = document.getElementById("adminPassword").value.trim();
-  const r = await apiFetch("/api/admin/auth", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ password }),
-  });
-  if (!r.ok) {
-    let msg = "كلمة المرور غير صحيحة";
-    if (r.status === 404) msg = "خطأ في الخادم (API). أعد نشر Netlify أو جرّب لاحقاً.";
-    loginErrEl.textContent = msg;
+  if (password !== ADMIN_PASSWORD) {
+    loginErrEl.textContent = "كلمة المرور غير صحيحة";
     loginErrEl.classList.add("visible");
     return;
   }
-  const data = await r.json();
-  if (data.token) sessionStorage.setItem(ADMIN_TOKEN_KEY, data.token);
-  gateEl.hidden = true;
-  appEl.hidden = false;
-  startDashboard();
+  unlockAdmin();
+  showAdminApp();
 });
 
 tryExistingSession();
